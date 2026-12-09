@@ -1,0 +1,5 @@
+ALTER TABLE categories ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE units ADD COLUMN active BOOLEAN NOT NULL DEFAULT TRUE;
+CREATE TABLE refresh_tokens (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, token_hash VARCHAR(128) NOT NULL UNIQUE, expires_at TIMESTAMPTZ NOT NULL, revoked_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE INDEX idx_refresh_tokens_user ON refresh_tokens(user_id);
+CREATE TABLE profile_images (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE, object_key VARCHAR(500) NOT NULL, content_type VARCHAR(100) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT now());

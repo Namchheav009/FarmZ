@@ -1,0 +1,27 @@
+server:
+  port: ${API_PORT:8080}
+  servlet:
+    context-path: /api/v1
+spring:
+  application:
+    name: agrilink-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:agrilink}}
+    username: ${POSTGRES_USER:agrilink_app}
+    password: ${POSTGRES_PASSWORD:change-this-local-password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+agrilink:
+  jwt:
+    secret: ${JWT_SECRET:replace-with-a-local-development-secret-at-least-32-characters}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
