@@ -1,17 +1,13 @@
-# farm_mobile
+# FarmZ Mobile
 
-A new Flutter project.
+FarmZ opens in LIVE mode and connects to the Spring Boot REST API. Spring Boot owns the PostgreSQL connection and all database credentials. Sign in or create a farmer or buyer account to use the marketplace.
 
-## Getting Started
+Start the API using the [database setup](../docs/DATABASE_SETUP.md). Then run this command from `farm-mobile`.
 
-This project is a starting point for a Flutter application.
+```powershell
+flutter run -d chrome --web-hostname=localhost --web-port=8081
+```
 
-A few resources to get you started if this is your first Flutter project:
+The local API defaults to `http://localhost:8080/api/v1` on web and `http://10.0.2.2:8080/api/v1` on the Android emulator. Set `--dart-define=MOBILE_API_BASE_URL=https://your-api-host/api/v1` for a physical device or release build. Hosted web deployments also need their frontend origin in the backend's `FARMZ_ALLOWED_ORIGINS`.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+The isolated offline demo is available with `--dart-define=MOBILE_APP_MODE=DEMO`. KHQR payments remain labelled TEST.

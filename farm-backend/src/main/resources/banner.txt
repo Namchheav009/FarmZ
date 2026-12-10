@@ -1,0 +1,3 @@
+FarmZ API
+Agricultural Marketplace & Digital Payment Platform.
+Simulated payments are TEST only.

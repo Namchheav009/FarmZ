@@ -1,4 +1,8 @@
-# AgriLink Cambodia progress
+# FarmZ progress
+
+## FarmZ rename and verification
+
+On 2026-12-09, AgriLink Cambodia became FarmZ (ហ្វាមហ្ស៊ី). The proposal and blueprint remain historical scope documents. Flutter and React checks passed, installed Maven passed two Spring/H2 tests, and both clients ran in Chrome. Earlier entries retain their original verification status. [Current verification](VERIFICATION_REPORT.md)
 
 ## Current LIVE implementation status — 2026-12-09
 
@@ -121,3 +125,20 @@ cd farm-backend
 ```
 
 Run migrations only against the intended development database. Do not use production credentials.
+
+
+## Marketplace and TEST payment increment — 2026-12-10
+
+DEMO and LIVE share the FarmZ marketplace banner and updated palette. LIVE supports pull-to-refresh and pagination. Both modes validate order quantities in Khmer and English before submission. The DEMO farmer dashboard opens Orders, and LIVE TEST payment reporting requires the currency supplied in the backend instructions.
+
+Flutter analysis, seven tests, and the JavaScript web build passed. The Wasm dry run flagged the secure-storage web dependency. The suite includes mocked LIVE pagination and recovery from an invalid DEMO order quantity. Admin lint and build passed. Cached Maven ran two Spring/H2 tests, including the order, delivery, trusted TEST payment and farmer sales flow. The Windows wrapper JAR lacks a main manifest attribute. Flyway is disabled in the H2 test profile.
+
+
+## Mobile UI redesign — 2026-12-10
+
+Updated DEMO and LIVE presentation across authentication, marketplace browsing, listing details, farmer dashboard and sales, listings, orders, TEST payment instructions and profile. The redesign adds bundled farm and DEMO produce photography, responsive produce cards, a listing detail route and reusable cover and status widgets. The existing quantity dialog and order submission are available from listing details.
+
+
+## LIVE mobile and PostgreSQL — 2026-12-10
+
+FarmZ Mobile now starts in LIVE mode by default. The local Spring Boot API connected to the existing Supabase PostgreSQL database with TLS hostname verification and Hibernate schema validation. The local web origin passed CORS preflight and sign-in rejected an unknown account with HTTP 401. Read-only SQL confirmed Flyway history V1–V9 and zero listings. This run did not apply migrations or create records.

@@ -6,6 +6,8 @@
 *.key
 
 # Java / Spring
+/farm-backend/src/main/resources/application.properties
+/farm-backend/src/main/resources/config/application.properties
 .gradle/
 build/
 target/

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 enum AppMode { demo, live }
 
 class AppConfig {
@@ -10,22 +12,20 @@ class AppConfig {
   static AppConfig fromEnvironment() {
     const mode = String.fromEnvironment(
       'MOBILE_APP_MODE',
-      defaultValue: 'DEMO',
+      defaultValue: 'LIVE',
     );
-    const baseUrl = String.fromEnvironment('MOBILE_API_BASE_URL');
-    if (mode.toUpperCase() == 'LIVE' && baseUrl.isNotEmpty) {
-      return AppConfig(mode: AppMode.live, baseUrl: baseUrl);
-    }
-    return demo;
+    return mode.toUpperCase() == 'DEMO' ? demo : live();
   }
 
-  static AppConfig live({String? baseUrl}) => AppConfig(
-    mode: AppMode.live,
-    baseUrl:
-        baseUrl ??
-        const String.fromEnvironment(
-          'MOBILE_API_BASE_URL',
-          defaultValue: 'http://localhost:8080/api/v1',
-        ),
-  );
+  static AppConfig live({String? baseUrl}) {
+    const configuredUrl = String.fromEnvironment('MOBILE_API_BASE_URL');
+    final url = baseUrl ?? configuredUrl.trim();
+    final host = !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? '10.0.2.2'
+        : 'localhost';
+    return AppConfig(
+      mode: AppMode.live,
+      baseUrl: url.isEmpty ? 'http://$host:8080/api/v1' : url,
+    );
+  }
 }

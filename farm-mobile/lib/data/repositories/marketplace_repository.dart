@@ -30,6 +30,7 @@ class MarketplaceRepository {
     },
   );
   Future<Response<dynamic>> get(String id) => client.dio.get('/listings/$id');
+  Future<Response<dynamic>> mine() => client.dio.get('/listings/mine');
   Future<Response<dynamic>> create(Map<String, dynamic> data) =>
       client.dio.post('/listings', data: data);
   Future<Response<dynamic>> update(String id, Map<String, dynamic> data) =>

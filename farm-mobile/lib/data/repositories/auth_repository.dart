@@ -13,10 +13,7 @@ class AuthRepository {
       data: {'email': email, 'password': password},
     );
     final data = Map<String, dynamic>.from(response.data as Map);
-    await tokens.save(
-      access: data['accessToken'] as String,
-      refresh: data['refreshToken'] as String,
-    );
+    await _saveMobileSession(data);
     return data;
   }
 
@@ -29,7 +26,25 @@ class AuthRepository {
       '/auth/register',
       data: {'email': email, 'password': password, 'role': role},
     );
-    return Map<String, dynamic>.from(response.data as Map);
+    final data = Map<String, dynamic>.from(response.data as Map);
+    await _saveMobileSession(data);
+    return data;
+  }
+
+  Future<void> _saveMobileSession(Map<String, dynamic> data) async {
+    final role = data['role'];
+    final access = data['accessToken'];
+    final refresh = data['refreshToken'];
+    if ((role != 'FARMER' && role != 'BUYER') ||
+        access is! String ||
+        access.isEmpty ||
+        refresh is! String ||
+        refresh.isEmpty) {
+      throw const FormatException(
+        'A valid farmer or buyer session is required.',
+      );
+    }
+    await tokens.save(access: access, refresh: refresh);
   }
 
   Future<void> logout() async {

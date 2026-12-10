@@ -2,7 +2,7 @@
 
 ## Overview
 
-AgriLink Cambodia is a Khmer-first produce marketplace prototype connecting farmers and buyers while tracking delivery quantities and a TEST-only payment workflow.
+FarmZ is a Khmer-first produce marketplace prototype connecting farmers and buyers while tracking delivery quantities and a TEST-only payment workflow.
 
 ## Scope
 

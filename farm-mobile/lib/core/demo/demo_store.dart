@@ -20,6 +20,7 @@ class DemoProduct {
     required this.unit,
     required this.stock,
     required this.location,
+    this.photo,
   });
   final String id;
   String title;
@@ -28,6 +29,7 @@ class DemoProduct {
   String unit;
   double stock;
   String location;
+  final String? photo;
 }
 
 class DemoOrder {
@@ -61,6 +63,7 @@ class DemoStore extends ChangeNotifier {
     products = [
       DemoProduct(
         id: 'p1',
+        photo: 'assets/demo/vegetables.jpg',
         title: 'បន្លែសរីរាង្គ',
         farmer: 'កសិដ្ឋានសុខា',
         price: 2.40,
@@ -70,6 +73,7 @@ class DemoStore extends ChangeNotifier {
       ),
       DemoProduct(
         id: 'p2',
+        photo: 'assets/demo/tomatoes.jpg',
         title: 'ប៉េងប៉ោះស្រស់',
         farmer: 'កសិដ្ឋានដារ៉ា',
         price: 1.80,
@@ -79,6 +83,7 @@ class DemoStore extends ChangeNotifier {
       ),
       DemoProduct(
         id: 'p3',
+        photo: 'assets/demo/rice.jpg',
         title: 'អង្ករផ្កាម្លិះ',
         farmer: 'សហគមន៍ស្រែ',
         price: 18,
@@ -103,15 +108,16 @@ class DemoStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  List<DemoProduct> search(String query) => products
-      .where(
-        (p) =>
-            query.isEmpty ||
-            '${p.title} ${p.farmer} ${p.location}'.toLowerCase().contains(
-              query.toLowerCase(),
-            ),
-      )
-      .toList();
+  List<DemoProduct> search(String query, {String Function(String)? display}) {
+    final term = query.toLowerCase();
+    return products.where((product) {
+      final fields = [product.title, product.farmer, product.location];
+      return fields.join(' ').toLowerCase().contains(term) ||
+          (display != null &&
+              fields.map(display).join(' ').toLowerCase().contains(term));
+    }).toList();
+  }
+
   DemoOrder? request(DemoProduct product, double quantity) {
     if (quantity <= 0 || product.stock < quantity) return null;
     final order = DemoOrder(

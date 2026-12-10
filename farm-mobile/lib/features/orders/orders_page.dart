@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/farm_language.dart';
 import '../../core/demo/demo_store.dart';
 import '../../shared/widgets/order_card.dart';
 
@@ -16,7 +17,7 @@ class OrdersPage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'ការបញ្ជាទិញរបស់ខ្ញុំ',
+            context.tr('My orders'),
             style: Theme.of(context).textTheme.headlineSmall
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
@@ -33,17 +34,20 @@ class OrdersPage extends StatelessWidget {
   );
 
   Widget? _action(BuildContext context, DemoOrder order) {
-    if (order.status != DemoOrderStatus.delivered) return null;
+    if (store.activeRole != DemoRole.buyer ||
+        order.status != DemoOrderStatus.delivered) {
+      return null;
+    }
     return TextButton(
       onPressed: () {
         final controller = TextEditingController(text: 'TEST-KHQR-001');
         showDialog(
           context: context,
           builder: (_) => AlertDialog(
-            title: const Text('រាយការណ៍ការទូទាត់ TEST'),
+            title: Text(context.tr('Report TEST payment')),
             content: TextField(
               controller: controller,
-              decoration: const InputDecoration(labelText: 'លេខយោង'),
+              decoration: InputDecoration(labelText: context.tr('Reference')),
             ),
             actions: [
               FilledButton(
@@ -51,13 +55,13 @@ class OrdersPage extends StatelessWidget {
                   store.reportPayment(order, controller.text);
                   Navigator.pop(context);
                 },
-                child: const Text('រាយការណ៍'),
+                child: Text(context.tr('Report')),
               ),
             ],
           ),
         );
       },
-      child: const Text('ទូទាត់ TEST'),
+      child: Text(context.tr('TEST payment')),
     );
   }
 }

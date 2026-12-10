@@ -1,4 +1,8 @@
-# API contract baseline
+# FarmZ API contract
+
+Order list and detail responses include `paymentStatus`. It becomes `PENDING` after mutual confirmation, then reflects the stored TEST payment record. The simulator derives trusted evidence from the order-generated instructions.
+
+`GET /listings/mine` lists the authenticated farmer's own active and closed listings.
 
 Prefix: `/api/v1`. JSON over HTTPS in deployed environments. JWT bearer authentication is required except registration and login.
 

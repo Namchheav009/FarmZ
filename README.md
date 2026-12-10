@@ -1,32 +1,35 @@
-# AgriLink Cambodia
+# FarmZ
+
+**ហ្វាមហ្ស៊ី · From Farm to Market.**
+
+Agricultural Marketplace & Digital Payment Platform.
 
 Khmer-first agricultural marketplace prototype for a final-year Business IT and FinTech project.
 
 ## Current status
 
-The project includes a Khmer-first Flutter farmer/buyer app with interactive DEMO MODE and an explicit LIVE API foundation, a responsive React admin application with DEMO/LIVE mode boundaries, Spring Boot backend source with Flyway migrations V1–V9, and integration/handover documentation.
+The project includes a Khmer-first Flutter farmer and buyer app that launches in LIVE mode, a React admin application with DEMO and LIVE modes, and a Spring Boot REST API backed by PostgreSQL.
 
-**Verified in this environment:** Flutter dependency resolution, formatting, `flutter analyze`, Flutter widget test, Flutter web build, React `npm install`, `npm run lint`, and `npm run build`.  
-**Not verified:** Spring Boot/Maven, PostgreSQL/Flyway, live REST workflow, browser visual testing, and Android APK.
+The Spring Boot API connected to the configured Supabase PostgreSQL database and validated its existing schema. Its Flyway history contains V1–V9. See the [handover](docs/FINAL_HANDOVER.md) for the scope of runtime verification.
 
 ## Modules
 
-- `farm-mobile/` — Flutter farmer/buyer demo shell
+- `farm-mobile/` — Flutter farmer and buyer marketplace
 - `farm-backend/` — Spring Boot modular monolith REST API
 - `farm-admin/` — React/TypeScript admin demo dashboard
 - `database/` — schema and setup documentation
 - `design/` — ERD and design tokens
 - `docs/` — setup, API, testing, integration and handover documentation
 
-## Run the verified mobile demo
+## Run FarmZ Mobile
 
 ```powershell
 cd D:\a\Farm\farm-mobile
 flutter pub get
-flutter run -d chrome
+flutter run -d chrome --web-hostname=localhost --web-port=8081
 ```
 
-The app opens in buyer demo mode. Use the drawer to switch to farmer mode. Demo values are labelled and are not connected to PostgreSQL.
+The app opens at LIVE sign-in and uses FarmZ API on port 8080. Start the API with the database configuration below. To use a different API host, pass `--dart-define=MOBILE_API_BASE_URL=https://your-api-host/api/v1`. The optional offline demo requires `--dart-define=MOBILE_APP_MODE=DEMO`.
 
 ## Run the admin demo
 
@@ -36,17 +39,24 @@ npm install
 npm run dev
 ```
 
-The admin app supports explicit DEMO MODE login with `admin@agrilink.test` / `demo-admin` and LIVE API login using `VITE_API_BASE_URL`. LIVE mode never falls back to demo data.
+The admin app supports explicit DEMO MODE login with `admin@farmz.test` / `demo-admin` and LIVE API login using `VITE_API_BASE_URL`. LIVE mode never falls back to demo data.
 
-## Run the backend manually
+## Run FarmZ API
 
 ```powershell
 cd D:\a\Farm\farm-backend
-.\mvnw.cmd clean test
-.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev
+mvn clean compile test
+mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
-Configure a development PostgreSQL or Supabase PostgreSQL connection using `.env.example`. Never commit `.env` or use production credentials during testing.
+Configure an owner-managed PostgreSQL database using the [FarmZ database setup](docs/DATABASE_SETUP.md). Use Java 21 and installed Maven. The Windows wrapper currently fails at the JAR launcher.
+
+For FarmZ Admin LIVE, run from `farm-admin` and select LIVE API at sign-in:
+
+```powershell
+$env:VITE_API_BASE_URL = 'http://localhost:8080/api/v1'
+npm.cmd run dev -- --host localhost
+```
 
 ## Scope guardrails
 

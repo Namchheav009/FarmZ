@@ -1,6 +1,9 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/farm_language.dart';
 import '../../core/demo/demo_store.dart';
+import '../../shared/widgets/farmz_brand.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.store});
@@ -9,33 +12,23 @@ class ProfilePage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.all(16),
     children: [
-      const CircleAvatar(radius: 42, child: Icon(Icons.person, size: 42)),
-      const SizedBox(height: 12),
-      const Center(
-        child: Text(
-          'គណនីសាកល្បង',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
-      ),
-      const SizedBox(height: 24),
+      FarmZProfileCover(name: context.tr('Demo account')),
+      const SizedBox(height: 16),
       Card(
         child: Column(
           children: [
-            const ListTile(
-              leading: Icon(Icons.person_outline),
-              title: Text('កែប្រែប្រវត្តិរូប'),
-            ),
-            const ListTile(
-              leading: Icon(Icons.language),
-              title: Text('ភាសា: ខ្មែរ'),
-            ),
+            const FarmLanguageTile(),
+            const Divider(height: 1, indent: 56),
+            const FarmZAboutTile(),
+            const Divider(height: 1, indent: 56),
             ListTile(
-              leading: const Icon(Icons.restart_alt),
-              title: const Text('កំណត់ទិន្នន័យ DEMO ឡើងវិញ'),
+              leading: const Icon(CupertinoIcons.arrow_counterclockwise),
+              title: Text(context.tr('Reset DEMO data')),
+              trailing: const Icon(CupertinoIcons.chevron_forward, size: 15),
               onTap: () {
                 store.reset();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('បានកំណត់ទិន្នន័យឡើងវិញ')),
+                  SnackBar(content: Text(context.tr('Demo data reset'))),
                 );
               },
             ),

@@ -1,4 +1,4 @@
-# AgriLink contributor guide
+# FarmZ contributor guide
 
 ## Principles
 

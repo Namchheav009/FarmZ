@@ -1,4 +1,6 @@
-# User manual
+# FarmZ user manual
+
+After both parties confirm delivery in FarmZ Mobile, the buyer can view TEST payment instructions and report the TEST transaction.
 
 ## Farmers
 

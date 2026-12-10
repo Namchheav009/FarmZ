@@ -1,15 +1,15 @@
-# Deployment preparation
+# FarmZ deployment guide
 
 ## Backend
 
-Build with the Maven Wrapper after approval:
+Build with Java 21 and installed Maven:
 
 ```powershell
 cd farm-backend
-.\mvnw.cmd clean package
+mvn clean package
 ```
 
-Provide `DATABASE_URL`, database credentials, `JWT_SECRET` and `API_PORT` through the hosting environment. Use the production Spring profile and HTTPS at the reverse proxy.
+Provide `DATABASE_URL`, database credentials, `JWT_SECRET` and `API_PORT` through the hosting environment. Set `FARMZ_ALLOWED_ORIGINS` to the deployed browser origins. Use the production Spring profile and HTTPS at the reverse proxy. [Database setup](DATABASE_SETUP.md)
 
 ## Admin
 

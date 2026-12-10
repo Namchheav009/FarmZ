@@ -1,6 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/farm_language.dart';
+import '../../shared/widgets/product_card.dart';
+import '../../shared/widgets/farmz_brand.dart';
+import 'order_quantity_dialog.dart';
 import '../../data/repositories/marketplace_repository.dart';
 import '../../data/repositories/order_repository.dart';
 
@@ -20,6 +24,11 @@ class LiveMarketplacePage extends StatefulWidget {
 class _LiveMarketplacePageState extends State<LiveMarketplacePage> {
   final _search = TextEditingController();
   bool _loading = true;
+  bool _hasMore = false;
+  bool _requesting = false;
+  int _page = 0;
+  int _loadVersion = 0;
+  String _query = '';
   String? _error;
   List<Map<String, dynamic>> _items = [];
 
@@ -35,14 +44,23 @@ class _LiveMarketplacePageState extends State<LiveMarketplacePage> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool more = false}) async {
+    if (more && _loading) return;
+    final version = ++_loadVersion;
+    final page = more ? _page + 1 : 0;
+    if (!more) _query = _search.text.trim();
     setState(() {
       _loading = true;
       _error = null;
+      if (!more) {
+        _items = [];
+        _hasMore = false;
+      }
     });
     try {
       final response = await widget.marketplace.browse(
-        query: _search.text.trim(),
+        query: _query,
+        page: page,
       );
       final data = response.data;
       final raw = data is List
@@ -50,156 +68,170 @@ class _LiveMarketplacePageState extends State<LiveMarketplacePage> {
           : data is Map
           ? (data['content'] ?? data['items'] ?? data['data'] ?? [])
           : [];
-      if (raw is! List)
+      if (raw is! List) {
         throw const FormatException('Unexpected listings response');
-      if (mounted)
-        setState(
-          () => _items = raw
-              .whereType<Map>()
-              .map((x) => Map<String, dynamic>.from(x))
-              .toList(),
-        );
+      }
+      if (mounted && version == _loadVersion) {
+        final results = raw.whereType<Map>().map(Map<String, dynamic>.from);
+        setState(() {
+          _items = [if (more) ..._items, ...results];
+          _page = page;
+          _hasMore = data is Map && data['last'] == false && raw.isNotEmpty;
+        });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted && version == _loadVersion) {
         setState(
           () => _error =
               'Could not load listings. Check your connection and retry.',
         );
+      }
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && version == _loadVersion) {
+        setState(() => _loading = false);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Marketplace • LIVE')),
+    appBar: AppBar(title: Text(context.tr('Marketplace • LIVE'))),
     body: Column(
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: _search,
-            onSubmitted: (_) => _load(),
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: 'Search listings',
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.search),
-                onPressed: _load,
+          child: Column(
+            children: [
+              const FarmZMarketBanner(),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _search,
+                onSubmitted: (_) => _load(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: context.tr('Search listings'),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.search),
+                    onPressed: _load,
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ),
         Expanded(
-          child: _loading
+          child: _loading && _items.isEmpty
               ? const Center(child: CircularProgressIndicator())
-              : _error != null
+              : _error != null && _items.isEmpty
               ? Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(_error!),
-                      TextButton(onPressed: _load, child: const Text('Retry')),
+                      Text(context.tr(_error!)),
+                      TextButton(
+                        onPressed: _load,
+                        child: Text(context.tr('Retry')),
+                      ),
                     ],
                   ),
                 )
               : _items.isEmpty
-              ? const Center(child: Text('No listings found.'))
-              : ListView.builder(
-                  itemCount: _items.length,
-                  itemBuilder: (context, index) {
-                    final item = _items[index];
-                    final id = (item['id'] ?? item['listingId'] ?? '')
-                        .toString();
-                    final name =
-                        (item['title'] ??
-                                item['name'] ??
-                                item['productName'] ??
-                                'Listing')
-                            .toString();
-                    final image =
-                        item['imageUrl'] ??
-                        item['image'] ??
-                        item['thumbnailUrl'];
-                    return Card(
-                      margin: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
+              ? Center(child: Text(context.tr('No listings found.')))
+              : RefreshIndicator(
+                  onRefresh: () => _load(),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      ProduceGrid(
+                        count: _items.length,
+                        itemBuilder: (context, index) {
+                          final item = _items[index];
+                          final id = (item['id'] ?? item['listingId'] ?? '')
+                              .toString();
+                          final name =
+                              (item['title'] ??
+                                      item['name'] ??
+                                      item['productName'] ??
+                                      context.tr('Listing'))
+                                  .toString();
+                          final image =
+                              item['imageUrl'] ??
+                              item['image'] ??
+                              item['thumbnailUrl'];
+                          final quantity =
+                              item['quantity'] ?? item['availableQty'];
+                          final unit = item['unit'] ?? '';
+                          final available = double.tryParse('$quantity') ?? 0;
+                          return ListingCard(
+                            title: name,
+                            detail: "${item['location'] ?? ''}",
+                            price:
+                                "${item['price'] ?? '—'} ${item['currency'] ?? ''}"
+                                    .trim(),
+                            stock: context.tr('Stock: {quantity}', {
+                              'quantity': '${quantity ?? '—'} $unit'.trim(),
+                            }),
+                            imageUrl: image is String ? image : null,
+                            actionLabel: context.tr('Order'),
+                            onAction:
+                                id.isEmpty || available <= 0 || _requesting
+                                ? null
+                                : () => _request(id, name, available, '$unit'),
+                          );
+                        },
                       ),
-                      child: ListTile(
-                        leading: image is String && image.isNotEmpty
-                            ? SizedBox(
-                                width: 52,
-                                height: 52,
-                                child: Image.network(
-                                  image,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) =>
-                                      const Icon(Icons.eco),
-                                ),
-                              )
-                            : const Icon(Icons.eco),
-                        title: Text(name),
-                        subtitle: Text(
-                          '${item['price'] ?? '—'} ${item['currency'] ?? ''} • ${item['quantity'] ?? item['availableQty'] ?? '—'} ${item['unit'] ?? ''}\n${item['location'] ?? ''}',
+                      if (_hasMore) ...[
+                        const SizedBox(height: 12),
+                        if (_error != null) Text(context.tr(_error!)),
+                        OutlinedButton(
+                          onPressed: _loading ? null : () => _load(more: true),
+                          child: Text(
+                            context.tr(_error == null ? 'Load more' : 'Retry'),
+                          ),
                         ),
-                        isThreeLine: true,
-                        trailing: FilledButton(
-                          onPressed: id.isEmpty
-                              ? null
-                              : () => _request(id, name),
-                          child: const Text('Order'),
-                        ),
-                      ),
-                    );
-                  },
+                        if (_loading) const LinearProgressIndicator(),
+                      ],
+                    ],
+                  ),
                 ),
         ),
       ],
     ),
   );
 
-  Future<void> _request(String id, String name) async {
-    final quantity = TextEditingController(text: '1');
-    final amount = await showDialog<double>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Request $name'),
-        content: TextField(
-          controller: quantity,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Quantity'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, double.tryParse(quantity.text)),
-            child: const Text('Submit'),
-          ),
-        ],
-      ),
-    );
-    quantity.dispose();
-    if (amount == null || amount <= 0 || !mounted) return;
+  Future<void> _request(
+    String id,
+    String name,
+    double stock,
+    String unit,
+  ) async {
+    if (_requesting) return;
+    setState(() => _requesting = true);
     try {
+      final amount = await showOrderQuantityDialog(context, name, unit, stock);
+      if (amount == null || !mounted) return;
       await widget.orders.create(id, amount);
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Order request submitted.')),
+          SnackBar(content: Text(context.tr('Order request submitted.'))),
         );
+      }
     } on DioException catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Order request failed (${error.response?.statusCode ?? 'network error'}).',
+              context.tr('Order request failed ({reason}).', {
+                'reason':
+                    error.response?.statusCode ?? context.tr('network error'),
+              }),
             ),
           ),
         );
+      }
+    } finally {
+      if (mounted) setState(() => _requesting = false);
     }
   }
 }

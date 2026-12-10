@@ -1,5 +1,17 @@
 # Decisions and assumptions
 
+## Spring Boot package organization
+
+FarmZ keeps feature packages under `com.agrilink`. Features place controllers and DTOs in `api`, workflow logic in `service`, entities and enums in `domain`, and Spring Data interfaces in `repository`. Delivery classes live with orders. The TEST payment provider has its own package within payments. Shared infrastructure keeps dedicated packages.
+
+## Supabase PostgreSQL profile
+
+FarmZ connects through the supplied Supabase session pooler with verified TLS and uses a dedicated `farmz` schema. The PostgreSQL password and existing FarmZ JWT secret come from the environment. The latest configuration check ran with Flyway disabled.
+
+## D-006 — FarmZ rename and verification
+
+Package IDs, auth storage keys, database defaults, Flyway migrations and API paths retain compatibility. Use `farmz_db` for a new local database. The original proposal and blueprint retain their names and contents. Installed Maven ran the backend checks with H2 after the wrapper failed at the JAR launcher. PostgreSQL setup and Flyway verification remain with the owner. The TEST simulator derives its trusted record from order-generated instructions.
+
 ## D-001 — Proposal scope authority
 
 **Date:** 2026-12-09  
@@ -27,3 +39,40 @@
 
 **Date:** 2026-12-09  
 **Decision:** Keep one farmer per order, one pilot community, one produce category and one buyer group in the baseline. Community, crop and participants remain to be confirmed by the project team.
+
+## Flutter language selection
+
+Khmer is the default for DEMO and LIVE to match the marketplace proposal. The language menu switches both modes between Khmer and English, and the selection is stored locally on supported platforms. Flutter translates app labels, known statuses, validation messages, and seeded DEMO content. LIVE user-entered content and free-form server messages are displayed as supplied. Simulated payments keep the TEST label in both languages.
+
+## Flutter mobile interface refresh
+
+FarmZ uses a shared Cupertino tab bar and a green palette across Flutter platforms. The redesign groups account settings and gives listings separate space for product details, stock, price, and the order action. Both Khmer and English use the same layout and retain the existing language selector.
+
+## Farmer dashboard scope
+
+The Flutter farmer Home tab provides the operational overview in DEMO and LIVE. LIVE uses the existing farmer sales, own listings, and orders endpoints. Each endpoint can fail independently, and unavailable metrics use a dash. The dashboard links to the existing listings and orders screens for full workflows. DEMO treats products with stock as active. LIVE uses listing status and shows backend aggregate amounts without assigning a currency that the sales endpoint does not supply. Per-order amounts retain their currency codes. Payment metrics are labelled TEST.
+
+## Admin dashboard scope
+
+The FarmZ Admin dashboard uses the existing admin endpoints in LIVE and the in-session store in DEMO. The overview links to the existing management screens for moderation, deliveries, reports, and the TEST verification audit. Each LIVE data source can fail independently, with unavailable counts shown as a dash. Verified TEST amounts are grouped by currency. The DEMO fixtures use USD and provide no delivery confirmation records. LIVE settings remain deployment-managed. The admin interface uses English.
+
+
+## Magic Patterns mobile reference
+
+The public [FarmZ canvas preview](https://www.magicpatterns.com/os/eAy3B8ayYkgRMB7nwnTCUR?file=9Uz2qbP8SsK6mMrkKezPov) informed the shared marketplace banner and theme. The interactive canvas was unavailable through the browser host. The banner uses the existing FarmZ mark. The official mascot described in the brief was absent from the mobile assets. LIVE pagination uses Spring page metadata. The quantity dialog validates against displayed stock and the backend remains authoritative when the order is submitted. TEST payment reports use the currency supplied by the backend.
+
+
+## Mobile design reference review
+
+The Magic Patterns canvas was inspected in Chrome. Its seven visible frames cover authentication, marketplace, order details, listing details, KHQR, the farmer dashboard and new listings. The Flutter redesign follows the photo-led headers, compact produce grid and dark green summary panels across the screens available in the app. Generated sample product photos are attached to DEMO fixtures. LIVE listing photos use images supplied by the API. The KHQR interface retains its TEST-only presentation.
+
+
+## LIVE mobile and PostgreSQL — 2026-12-10
+
+LIVE is the default mobile entry point. Explicit DEMO mode is retained for offline testing. The verification API used the existing Supabase configuration and ignored local secret files, with Flyway disabled for this launch. Read-only SQL confirmed the existing V1–V9 migration history.
+## Local backend configuration
+
+- The ignored `farm-backend/src/main/resources/config/application.properties` stores the local PostgreSQL connection settings, JWT lifetime, and browser origins. Maven excludes the file from build artifacts.
+- Database passwords and the JWT signing secret come from the environment. Supabase retains its session pooler, verified TLS, and `farmz` schema.
+- The local properties file defaults to the Supabase profile and scopes its JDBC settings to that profile. An explicitly selected profile takes precedence.
+- `application.yml` omits `sslrootcert` from base configuration so non-Supabase profiles do not receive an empty `sslrootcert` property; the `supabase` profile caps HikariCP at 5 connections (`minimum-idle=1`) to stay within session-pooler client limits.

@@ -1,11 +1,11 @@
 {
-    "name": "farm_mobile",
-    "short_name": "farm_mobile",
+    "name": "FarmZ",
+    "short_name": "FarmZ",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F8FAF7",
+    "theme_color": "#237A45",
+    "description": "Agricultural Marketplace & Digital Payment Platform.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

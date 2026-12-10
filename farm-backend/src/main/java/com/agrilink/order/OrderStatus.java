@@ -1,2 +1,0 @@
-package com.agrilink.order;
-public enum OrderStatus { REQUESTED, ACCEPTED, DECLINED, DELIVERED, AWAITING_PAYMENT, COMPLETED, CANCELLED }

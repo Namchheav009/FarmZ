@@ -1,8 +1,12 @@
-# AgriLink Cambodia UI/UX design system
+# FarmZ UI/UX design system
 
 ## Product identity
 
-**Tagline:** Connecting Farmers. Empowering Communities.
+**Name** FarmZ (ហ្វាមហ្ស៊ី)
+
+**Tagline** From Farm to Market.
+
+**Description** Agricultural Marketplace & Digital Payment Platform.
 
 ## Tokens
 
@@ -18,7 +22,7 @@
 
 ## Typography
 
-Use Noto Sans Khmer for Khmer UI and Inter/system sans-serif for English UI when font assets are available. Keep body text at 16px or larger on mobile, use generous line height for Khmer, and avoid communicating payment status by color alone.
+Use the bundled Noto Sans Khmer and Inter fonts for Khmer and English. Keep body text at 16px or larger on mobile, use generous line height for Khmer, and pair payment status colors with text.
 
 ## Components
 

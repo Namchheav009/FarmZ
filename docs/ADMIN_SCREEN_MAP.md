@@ -1,5 +1,7 @@
-# Admin screen map
+# FarmZ Admin screen map
+
+LIVE delivery monitoring appears under Orders. The TEST verification audit appears under Payments.
 
 Login → Dashboard → Users / Farmers / Buyers → Listings → Categories / Units → Orders → Deliveries → Payments → TEST payment verification → Reports / Issues → Settings.
 
-The current React app contains a responsive demo dashboard with sidebar navigation, KPI cards, sales visualization, order status visualization and recent orders. Non-dashboard sections show an explicit demo placeholder until matching backend endpoints are implemented.
+DEMO mode uses local records. LIVE mode connects dashboard, users, listings, categories, units, orders, deliveries, payments, verification audit, issues and profile to the API. Settings are deployment-managed.

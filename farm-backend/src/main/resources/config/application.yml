@@ -1,0 +1,33 @@
+server:
+  port: ${API_PORT:8080}
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+  servlet:
+    context-path: /api/v1
+spring:
+  config:
+    import: optional:file:./src/main/resources/config/application.properties,optional:file:./farm-backend/src/main/resources/config/application.properties,optional:file:../src/main/resources/config/application.properties
+  application:
+    name: farmz-api
+  datasource:
+    url: ${SUPABASE_DB_URL:${DATABASE_URL:jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:agrilink}}}
+    username: ${SUPABASE_DB_USERNAME:${POSTGRES_USER:agrilink_app}}
+    password: ${POSTGRES_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+agrilink:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}

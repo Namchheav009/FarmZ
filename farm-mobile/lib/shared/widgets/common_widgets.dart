@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/farm_language.dart';
+
 class Greet extends StatelessWidget {
   const Greet({super.key, required this.name});
   final String name;
   @override
-  Widget build(BuildContext c) => Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Text(
-        'សួស្តី, $name 👋',
+        context.tr('Hello, {name} 👋', {'name': name}),
         style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
       ),
-      const Text(
-        'ថ្ងៃនេះជាថ្ងៃល្អសម្រាប់កសិកម្ម',
-        style: TextStyle(color: Color(0xff6b7280)),
+      Text(
+        context.tr('It\'s a good day for farming'),
+        style: const TextStyle(color: Color(0xff6b7280)),
       ),
     ],
   );
@@ -23,7 +25,7 @@ class TitleRow extends StatelessWidget {
   const TitleRow({super.key, required this.text});
   final String text;
   @override
-  Widget build(BuildContext c) => Text(
+  Widget build(BuildContext context) => Text(
     text,
     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
   );
@@ -39,7 +41,7 @@ class Stat extends StatelessWidget {
   final String label, value;
   final IconData icon;
   @override
-  Widget build(BuildContext c) => Card(
+  Widget build(BuildContext context) => Card(
     child: Padding(
       padding: const EdgeInsets.all(14),
       child: Column(
@@ -71,7 +73,7 @@ class Stats extends StatelessWidget {
   final int products, orders;
   final double sales;
   @override
-  Widget build(BuildContext c) => GridView.count(
+  Widget build(BuildContext context) => GridView.count(
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
     crossAxisCount: 2,
@@ -80,22 +82,22 @@ class Stats extends StatelessWidget {
     childAspectRatio: 1.5,
     children: [
       Stat(
-        label: 'ផលិតផលសកម្ម',
+        label: context.tr('Active products'),
         value: '$products',
         icon: Icons.inventory_2_outlined,
       ),
       Stat(
-        label: 'ការបញ្ជាទិញ',
+        label: context.tr('Orders placed'),
         value: '$orders',
         icon: Icons.receipt_long_outlined,
       ),
       Stat(
-        label: 'ការលក់',
+        label: context.tr('Sales'),
         value: '\$${sales.toStringAsFixed(0)}',
         icon: Icons.trending_up,
       ),
-      const Stat(
-        label: 'របាយការណ៍',
+      Stat(
+        label: context.tr('Reports'),
         value: 'TEST',
         icon: Icons.verified_outlined,
       ),

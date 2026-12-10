@@ -1,5 +1,7 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/l10n/farm_language.dart';
 import '../../core/demo/demo_store.dart';
 
 class ProductCard extends StatelessWidget {
@@ -11,25 +13,194 @@ class ProductCard extends StatelessWidget {
   final DemoProduct product;
   final VoidCallback onRequest;
   @override
-  Widget build(BuildContext c) => Card(
-    child: ListTile(
-      contentPadding: const EdgeInsets.all(12),
-      leading: const CircleAvatar(
-        backgroundColor: Color(0xffe8f5e9),
-        child: Icon(Icons.eco, color: Color(0xff237a45)),
+  Widget build(BuildContext context) => ListingCard(
+    title: context.demoText(product.title),
+    detail: [
+      context.demoText(product.farmer),
+      context.demoText(product.location),
+    ].join(' • '),
+    price:
+        '\$${product.price.toStringAsFixed(2)} / ${context.demoText(product.unit)}',
+    stock: context.tr('Stock: {quantity}', {
+      'quantity': product.stock.toStringAsFixed(0),
+    }),
+    actionLabel: context.tr('Request'),
+    onAction: product.stock > 0 ? onRequest : null,
+    imageAsset: product.photo,
+  );
+}
+
+class ListingCard extends StatelessWidget {
+  const ListingCard({
+    super.key,
+    required this.title,
+    required this.detail,
+    required this.price,
+    required this.stock,
+    required this.actionLabel,
+    required this.onAction,
+    this.imageUrl,
+    this.imageAsset,
+  });
+
+  final String title;
+  final String detail;
+  final String price;
+  final String stock;
+  final String actionLabel;
+  final VoidCallback? onAction;
+  final String? imageUrl;
+  final String? imageAsset;
+
+  Widget _photo(BuildContext context) {
+    final theme = Theme.of(context);
+    final placeholder = ColoredBox(
+      color: theme.colorScheme.primaryContainer,
+      child: Icon(
+        CupertinoIcons.leaf_arrow_circlepath,
+        color: theme.colorScheme.primary,
       ),
-      title: Text(
-        product.title,
-        style: const TextStyle(fontWeight: FontWeight.bold),
+    );
+    final asset = imageAsset;
+    final url = imageUrl;
+    if (asset != null) {
+      return Image.asset(asset, fit: BoxFit.cover, excludeFromSemantics: true);
+    }
+    if (url == null || url.isEmpty) return placeholder;
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => placeholder,
+    );
+  }
+
+  Future<void> _showDetails(BuildContext context) async {
+    final request = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: Text(context.tr('Listing'))),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 580),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: AspectRatio(
+                      aspectRatio: 1.4,
+                      child: _photo(context),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(title, style: Theme.of(context).textTheme.headlineSmall),
+                  if (detail.isNotEmpty) Text(detail),
+                  const SizedBox(height: 16),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.eco_outlined),
+                      title: Text(price),
+                      subtitle: Text(stock),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: onAction == null
+                        ? null
+                        : () => Navigator.pop(context, true),
+                    child: Text(actionLabel),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
-      subtitle: Text(
-        '${product.farmer} • ${product.location}\n\$${product.price.toStringAsFixed(2)} / ${product.unit} • សល់ ${product.stock.toStringAsFixed(0)}',
+    );
+    if (request == true && context.mounted) onAction?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            button: true,
+            label: title,
+            child: InkWell(
+              onTap: () => _showDetails(context),
+              child: AspectRatio(aspectRatio: 1.8, child: _photo(context)),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (detail.isNotEmpty)
+                  Text(detail, style: theme.textTheme.bodySmall),
+                const SizedBox(height: 8),
+                Text(
+                  price,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(stock, style: theme.textTheme.bodySmall),
+                const SizedBox(height: 8),
+                FilledButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel, textAlign: TextAlign.center),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
-      isThreeLine: true,
-      trailing: FilledButton(
-        onPressed: product.stock > 0 ? onRequest : null,
-        child: const Text('ស្នើ'),
-      ),
-    ),
+    );
+  }
+}
+
+class ProduceGrid extends StatelessWidget {
+  const ProduceGrid({
+    super.key,
+    required this.count,
+    required this.itemBuilder,
+  });
+
+  final int count;
+  final IndexedWidgetBuilder itemBuilder;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
+      final columns = constraints.maxWidth < 330 || largeText
+          ? 1
+          : constraints.maxWidth < 620
+          ? 2
+          : 3;
+      const gap = 12.0;
+      final cardWidth = (constraints.maxWidth - (columns - 1) * gap) / columns;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: [
+          for (var index = 0; index < count; index++)
+            SizedBox(width: cardWidth, child: itemBuilder(context, index)),
+        ],
+      );
+    },
   );
 }

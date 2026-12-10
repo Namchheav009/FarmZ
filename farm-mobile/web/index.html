@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="km">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,18 +18,18 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Agricultural Marketplace &amp; Digital Payment Platform.">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="farm_mobile">
+  <meta name="apple-mobile-web-app-title" content="FarmZ">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/svg+xml" href="farmz-mark.svg"/>
 
-  <title>farm_mobile</title>
+  <title>FarmZ</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -41,6 +41,22 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <div id="farmz-splash" role="status">
+    <img src="farmz-mark.svg" alt="" width="72" height="72">
+    <strong>FarmZ</strong>
+    <span>From Farm to Market.</span>
+  </div>
+  <style>
+    body { margin: 0; background: #F8FAF7; }
+    #farmz-splash { position: fixed; inset: 0; display: grid; place-content: center;
+      justify-items: center; gap: .6rem; color: #154734; font: 1rem system-ui, sans-serif; }
+    #farmz-splash strong { font-size: 1.5rem; }
+  </style>
+  <script>
+    window.addEventListener('flutter-first-frame', () => {
+      document.getElementById('farmz-splash')?.remove();
+    }, { once: true });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
