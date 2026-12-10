@@ -35,6 +35,8 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=supabase"
 
 Starting this profile runs Flyway against `farmz` and then validates the schema.
 
+The personal-details update requires Flyway V10. If the launch environment still has `SPRING_FLYWAY_ENABLED=false` from the earlier read-only verification, remove that override before restarting the updated backend against the intended development database.
+
 ## Local PostgreSQL
 
 In local PostgreSQL, create a database owned by a dedicated login role with privileges to run Flyway in that database. Use `farmz_db` for a fresh setup. Keep the existing name and migration history when connecting an existing installation.
@@ -50,6 +52,6 @@ Set-Location D:\a\Farm\farm-backend
 mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 ```
 
-Use Java 21 and installed Maven. Invoke its `mvn.cmd` by full path if Maven is absent from PATH. Startup applies Flyway V1–V9 and then validates the schema with Hibernate. Swagger UI is at `http://localhost:8080/api/v1/swagger-ui.html`.
+Use Java 21 and installed Maven. Invoke its `mvn.cmd` by full path if Maven is absent from PATH. Startup applies Flyway V1–V10 and then validates the schema with Hibernate. Swagger UI is at `http://localhost:8080/api/v1/swagger-ui.html`.
 
 The default web origins are `http://localhost:5173` for FarmZ Admin and `http://localhost:8081` for FarmZ Mobile. Set `FARMZ_ALLOWED_ORIGINS` to a comma-separated list when using other origins. Android Emulator uses `http://10.0.2.2:8080/api/v1`.

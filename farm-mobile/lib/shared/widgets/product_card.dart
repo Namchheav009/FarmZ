@@ -39,6 +39,7 @@ class ListingCard extends StatelessWidget {
     required this.stock,
     required this.actionLabel,
     required this.onAction,
+    this.showAction = true,
     this.imageUrl,
     this.imageAsset,
   });
@@ -49,6 +50,7 @@ class ListingCard extends StatelessWidget {
   final String stock;
   final String actionLabel;
   final VoidCallback? onAction;
+  final bool showAction;
   final String? imageUrl;
   final String? imageAsset;
 
@@ -124,32 +126,40 @@ class ListingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Semantics(
-            button: true,
-            label: title,
-            child: InkWell(
-              onTap: () => _showDetails(context),
-              child: AspectRatio(aspectRatio: 1.8, child: _photo(context)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _showDetails(context),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AspectRatio(aspectRatio: 1.45, child: _photo(context)),
+                ),
+                const SizedBox(height: 6),
                 Text(
                   title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
                 ),
                 if (detail.isNotEmpty)
-                  Text(detail, style: theme.textTheme.bodySmall),
-                const SizedBox(height: 8),
+                  Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                const SizedBox(height: 4),
                 Text(
                   price,
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -158,16 +168,16 @@ class ListingCard extends StatelessWidget {
                   ),
                 ),
                 Text(stock, style: theme.textTheme.bodySmall),
-                const SizedBox(height: 8),
-                FilledButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel, textAlign: TextAlign.center),
-                ),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+        if (showAction)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(onPressed: onAction, child: Text(actionLabel)),
+          ),
+      ],
     );
   }
 }
@@ -186,7 +196,7 @@ class ProduceGrid extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final largeText = MediaQuery.textScalerOf(context).scale(14) > 19;
-      final columns = constraints.maxWidth < 330 || largeText
+      final columns = constraints.maxWidth < 280 || largeText
           ? 1
           : constraints.maxWidth < 620
           ? 2

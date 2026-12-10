@@ -3,6 +3,7 @@ package com.agrilink.auth.domain;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -14,6 +15,16 @@ public class User {
 
     @Column(nullable = false, unique = true)
     private String email;
+
+    @Column(name = "full_name", length = 120)
+    private String fullName;
+
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private Sex sex;
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
@@ -33,10 +44,25 @@ public class User {
 
     protected User() {}
 
-    public User(String email, String passwordHash, Role role) {
+    public User(String email, String passwordHash, Role role, String fullName,
+                LocalDate dateOfBirth, Sex sex) {
         this.email = email;
         this.passwordHash = passwordHash;
         this.role = role;
+        updatePersonalDetails(fullName, dateOfBirth, sex);
+    }
+
+    public String getFullName() { return fullName; }
+
+    public LocalDate getDateOfBirth() { return dateOfBirth; }
+
+    public Sex getSex() { return sex; }
+
+    public void updatePersonalDetails(String fullName, LocalDate dateOfBirth, Sex sex) {
+        this.fullName = fullName.strip();
+        this.dateOfBirth = dateOfBirth;
+        this.sex = sex;
+        updatedAt = Instant.now();
     }
 
     public UUID getId() {

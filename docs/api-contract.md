@@ -6,12 +6,16 @@ Order list and detail responses include `paymentStatus`. It becomes `PENDING` af
 
 Prefix: `/api/v1`. JSON over HTTPS in deployed environments. JWT bearer authentication is required except registration and login.
 
+Registration and personal-details updates accept `fullName` (required, nonblank, up to 120 characters), `dateOfBirth` (optional ISO date, `YYYY-MM-DD`, no future dates), and `sex` (optional `FEMALE`, `MALE`, or `INTERSEX`). Send null to clear optional values in a personal-details update. Only `/users/me` and the owner's personal-details update response return the optional fields. Legacy accounts can supply their name from Profile.
+
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| POST | `/auth/register` | Public | Register a farmer or buyer |
+| POST | `/auth/register` | Public | Register a farmer or buyer with a required full name |
 | POST | `/auth/login` | Public | Issue JWT |
 | POST | `/auth/refresh` | Public with refresh token | Rotate refresh token and issue access token |
 | POST | `/auth/logout` | Public with refresh token | Revoke refresh token |
+| GET | `/users/me` | Account owner | Read account and personal details |
+| PUT | `/users/me/personal-details` | Account owner | Save required name and optional birth date and sex |
 | POST | `/orders/{id}/cancel` | Order party | Cancel eligible order and release reserved stock |
 | GET | `/listings` | Authenticated | Browse and filter |
 | GET | `/listings/{id}` | Authenticated | Read listing |

@@ -60,7 +60,10 @@ public class AuthService {
                         new User(
                                 r.email().trim().toLowerCase(),
                                 encoder.encode(r.password()),
-                                r.role()));
+                                r.role(),
+                                r.fullName(),
+                                r.dateOfBirth(),
+                                r.sex()));
         return response(u);
     }
 

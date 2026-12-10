@@ -17,6 +17,8 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#154734">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Agricultural Marketplace &amp; Digital Payment Platform.">
 
@@ -31,6 +33,48 @@
 
   <title>FarmZ</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #f8faf7; }
+    #farmz-splash {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      box-sizing: border-box;
+      padding: 24px;
+      background: radial-gradient(ellipse at 50% 42%, #eaf4e8, #f8faf7 65%);
+      color: #154734;
+      text-align: center;
+      font: 1rem system-ui, sans-serif;
+    }
+    .farmz-splash-brand { display: grid; justify-items: center; }
+    .farmz-splash-brand img { box-shadow: 0 8px 24px #15473425; border-radius: 20%; }
+    .farmz-splash-brand strong { margin-top: 14px; font-size: 2rem; line-height: 1.2; }
+    .farmz-splash-tagline { margin: 6px 0 0; color: #395d50; }
+    .farmz-splash-progress {
+      width: 88px;
+      height: 4px;
+      margin-top: 24px;
+      overflow: hidden;
+      background: #d4e6d7;
+      border-radius: 99px;
+    }
+    .farmz-splash-progress::after {
+      display: block;
+      width: 40%;
+      height: 100%;
+      background: #237a45;
+      border-radius: inherit;
+      content: "";
+      animation: farmz-loading 1.2s ease-in-out infinite alternate;
+    }
+    @keyframes farmz-loading { to { transform: translateX(150%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .farmz-splash-progress::after { animation: none; }
+    }
+    .farmz-splash-recovery { margin-top: 16px; }
+    .farmz-splash-recovery a { color: inherit; font-weight: 600; }
+  </style>
 </head>
 <body>
   <!--
@@ -41,22 +85,28 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <div id="farmz-splash" role="status">
-    <img src="farmz-mark.svg" alt="" width="72" height="72">
-    <strong>FarmZ</strong>
-    <span>From Farm to Market.</span>
+  <div id="farmz-splash" lang="en">
+    <div class="farmz-splash-brand">
+      <img src="farmz-mark.svg" alt="" width="80" height="80">
+      <strong>FarmZ</strong>
+      <p class="farmz-splash-tagline">From Farm to Market.</p>
+      <div class="farmz-splash-progress" role="status" aria-label="Loading FarmZ"></div>
+      <div id="farmz-splash-recovery" class="farmz-splash-recovery" hidden>
+        <span role="status">FarmZ is taking longer to load.</span>
+        <a href="">Reload</a>
+      </div>
+    </div>
   </div>
-  <style>
-    body { margin: 0; background: #F8FAF7; }
-    #farmz-splash { position: fixed; inset: 0; display: grid; place-content: center;
-      justify-items: center; gap: .6rem; color: #154734; font: 1rem system-ui, sans-serif; }
-    #farmz-splash strong { font-size: 1.5rem; }
-  </style>
   <script>
+    const showFarmZRecovery = () => {
+      document.getElementById('farmz-splash-recovery')?.removeAttribute('hidden');
+    };
+    const farmzRecoveryTimer = window.setTimeout(showFarmZRecovery, 12000);
     window.addEventListener('flutter-first-frame', () => {
+      window.clearTimeout(farmzRecoveryTimer);
       document.getElementById('farmz-splash')?.remove();
     }, { once: true });
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script src="flutter_bootstrap.js" async onerror="showFarmZRecovery()"></script>
 </body>
 </html>

@@ -18,8 +18,13 @@ public class UserController {
     }
 
     @GetMapping
-    UserResponse me(Authentication a) {
+    AccountResponse me(Authentication a) {
         return service.me(a.getName());
+    }
+
+    @PutMapping("/personal-details")
+    AccountResponse personalDetails(Authentication a, @Valid @RequestBody PersonalDetailsRequest r) {
+        return service.updatePersonalDetails(a.getName(), r);
     }
 
     @PatchMapping

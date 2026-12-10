@@ -5,7 +5,6 @@ import '../../core/l10n/farm_language.dart';
 import '../../core/demo/demo_store.dart';
 import '../../shared/widgets/product_card.dart';
 import '../../shared/widgets/common_widgets.dart';
-import '../../shared/widgets/farmz_brand.dart';
 import 'order_quantity_dialog.dart';
 
 class MarketplacePage extends StatefulWidget {
@@ -29,7 +28,11 @@ class _MarketplacePageState extends State<MarketplacePage> {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            const FarmZMarketBanner(),
+            Text(
+              context.tr('What’s fresh this week'),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 16),
             TextField(
               onChanged: (v) => setState(() => query = v),

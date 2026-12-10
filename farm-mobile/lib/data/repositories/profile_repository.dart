@@ -8,6 +8,17 @@ class ProfileRepository {
   Future<Response<dynamic>> me() => client.dio.get('/users/me');
   Future<Response<dynamic>> updateUser(Map<String, dynamic> data) =>
       client.dio.patch('/users/me', data: data);
+  Future<void> savePersonalDetails({
+    required String fullName,
+    required String? dateOfBirth,
+    required String? sex,
+  }) async {
+    await client.dio.put(
+      '/users/me/personal-details',
+      data: {'fullName': fullName, 'dateOfBirth': dateOfBirth, 'sex': sex},
+    );
+  }
+
   Future<void> changePassword(
     String currentPassword,
     String newPassword,

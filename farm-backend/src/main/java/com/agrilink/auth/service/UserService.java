@@ -1,6 +1,8 @@
 package com.agrilink.auth.service;
 
 import com.agrilink.auth.api.ChangePasswordRequest;
+import com.agrilink.auth.api.AccountResponse;
+import com.agrilink.auth.api.PersonalDetailsRequest;
 import com.agrilink.auth.api.UpdateUserRequest;
 import com.agrilink.auth.api.UserResponse;
 import com.agrilink.auth.domain.User;
@@ -22,8 +24,15 @@ public class UserService {
         this.encoder = encoder;
     }
 
-    public UserResponse me(String email) {
-        return UserResponse.from(find(email));
+    public AccountResponse me(String email) {
+        return AccountResponse.from(find(email));
+    }
+
+    @Transactional
+    public AccountResponse updatePersonalDetails(String email, PersonalDetailsRequest request) {
+        User user = find(email);
+        user.updatePersonalDetails(request.fullName(), request.dateOfBirth(), request.sex());
+        return AccountResponse.from(user);
     }
 
     @Transactional

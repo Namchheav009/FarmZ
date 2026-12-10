@@ -4,9 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.agrilink.auth.api.LoginRequest;
+import com.agrilink.auth.api.PersonalDetailsRequest;
 import com.agrilink.auth.api.RegisterRequest;
 import com.agrilink.auth.domain.Role;
+import com.agrilink.auth.domain.Sex;
 import com.agrilink.auth.service.AuthService;
+import com.agrilink.auth.service.UserService;
+import jakarta.validation.Validator;
 import com.agrilink.catalog.domain.Category;
 import com.agrilink.catalog.domain.Unit;
 import com.agrilink.catalog.repository.CategoryRepository;
@@ -29,11 +33,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @SpringBootTest
 @ActiveProfiles("test")
 class FarmBackendApplicationTests {
     @Autowired AuthService auth;
+    @Autowired UserService accounts;
+    @Autowired Validator validator;
     @Autowired ProductRepository products;
     @Autowired ProductService listings;
     @Autowired CategoryRepository categories;
@@ -46,12 +53,36 @@ class FarmBackendApplicationTests {
     void applicationClassLoads() {}
 
     @Test
+    void accountDetailsRequireNameAndCanClearOptionalValues() {
+        String email = "personal-details@farmz.test";
+        String password = "local-test-only";
+        LocalDate birthDate = LocalDate.of(1990, 6, 12);
+        assertThat(validator.validate(new RegisterRequest(email, password,
+                Role.BUYER, " ", null, null))).isNotEmpty();
+        assertThat(validator.validate(new PersonalDetailsRequest("Dara Sok",
+                LocalDate.now().plusDays(1), null))).isNotEmpty();
+
+        auth.register(new RegisterRequest(email, password, Role.BUYER,
+                " Dara Sok ", birthDate, Sex.FEMALE));
+        var stored = accounts.me(email);
+        assertThat(stored.fullName()).isEqualTo("Dara Sok");
+        assertThat(stored.dateOfBirth()).isEqualTo(birthDate);
+        assertThat(stored.sex()).isEqualTo(Sex.FEMALE);
+
+        accounts.updatePersonalDetails(email, new PersonalDetailsRequest("Dara S.", null, null));
+        var updated = accounts.me(email);
+        assertThat(updated.fullName()).isEqualTo("Dara S.");
+        assertThat(updated.dateOfBirth()).isNull();
+        assertThat(updated.sex()).isNull();
+    }
+
+    @Test
     void orderCompletionRequiresTrustedTestPaymentAndUpdatesSales() {
         String farmer = "farmer@farmz.test";
         String buyer = "buyer@farmz.test";
         String testPassword = "local-test-only";
-        auth.register(new RegisterRequest(farmer, testPassword, Role.FARMER));
-        auth.register(new RegisterRequest(buyer, testPassword, Role.BUYER));
+        auth.register(new RegisterRequest(farmer, testPassword, Role.FARMER, "Farmer Test", null, null));
+        auth.register(new RegisterRequest(buyer, testPassword, Role.BUYER, "Buyer Test", null, null));
         assertThat(auth.login(new LoginRequest(farmer, testPassword)).role())
                 .isEqualTo(Role.FARMER);
         var buyerSession = auth.login(new LoginRequest(buyer, testPassword));

@@ -13,11 +13,15 @@ class LiveOrdersPage extends StatefulWidget {
     required this.payments,
     required this.issues,
     required this.farmer,
+    this.active = true,
+    this.onAcceptedCount,
   });
   final OrderRepository orders;
   final PaymentRepository payments;
   final IssueRepository issues;
   final bool farmer;
+  final bool active;
+  final ValueChanged<int>? onAcceptedCount;
   @override
   State<LiveOrdersPage> createState() => _LiveOrdersPageState();
 }
@@ -30,6 +34,12 @@ class _LiveOrdersPageState extends State<LiveOrdersPage> {
   void initState() {
     super.initState();
     load();
+  }
+
+  @override
+  void didUpdateWidget(covariant LiveOrdersPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active && !oldWidget.active && !loading) load();
   }
 
   Future<void> load() async {
@@ -52,6 +62,9 @@ class _LiveOrdersPageState extends State<LiveOrdersPage> {
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
               .toList(),
+        );
+        widget.onAcceptedCount?.call(
+          rows.where((order) => status(order) == 'ACCEPTED').length,
         );
       }
     } catch (_) {
@@ -126,77 +139,264 @@ class _LiveOrdersPageState extends State<LiveOrdersPage> {
     final total = o['finalTotal'] ?? '—';
     final paymentStatus = o['paymentStatus'];
     return Card(
-      child: ExpansionTile(
+      child: ListTile(
         leading: const Icon(Icons.receipt_long_outlined),
         title: Text(context.tr('Order {id}', {'id': id(o)})),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              FarmZStatusLabel(context.statusLabel(status(o))),
-              const SizedBox(height: 6),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            FarmZStatusLabel(context.statusLabel(status(o))),
+            const SizedBox(height: 4),
+            Text(
+              context.tr('Requested: {quantity}', {
+                'quantity': requested ?? '—',
+              }),
+            ),
+            if (delivered != null && status(o) != 'ACCEPTED')
               Text(
-                [
-                  context.tr('Requested: {quantity}', {
-                    'quantity': requested ?? '—',
-                  }),
-                  context.tr('Delivered: {quantity}', {
-                    'quantity': delivered ?? '—',
-                  }),
-                  '$total ${value(o, ['currency'], '')}',
-                  if (paymentStatus != null)
-                    context.tr('TEST payment: {status}', {
-                      'status': context.statusLabel('$paymentStatus'),
-                    }),
-                ].join(' • '),
+                context.tr('Delivered: {quantity}', {'quantity': delivered}),
               ),
-            ],
-          ),
+            if (o['finalTotal'] != null)
+              Text('$total ${value(o, ['currency'], '')}'.trim()),
+            if (paymentStatus != null)
+              Text(
+                context.tr('TEST payment: {status}', {
+                  'status': context.statusLabel('$paymentStatus'),
+                }),
+              ),
+          ],
         ),
-        children: [
-          Wrap(
-            spacing: 8,
-            children: [
-              if (widget.farmer && status(o) == 'REQUESTED')
-                TextButton(
-                  onPressed: () => act(() => widget.orders.accept(id(o))),
-                  child: Text(context.tr('Accept')),
-                ),
-              if (widget.farmer && status(o) == 'REQUESTED')
-                TextButton(
-                  onPressed: () => act(() => widget.orders.decline(id(o))),
-                  child: Text(context.tr('Decline')),
-                ),
-              if (!widget.farmer &&
-                  ['REQUESTED', 'ACCEPTED'].contains(status(o)))
-                TextButton(
-                  onPressed: () => _cancel(id(o)),
-                  child: Text(context.tr('Cancel')),
-                ),
-              if (status(o) == 'ACCEPTED')
-                TextButton(
-                  onPressed: () => _delivery(id(o), o),
-                  child: Text(context.tr('Confirm delivery')),
-                ),
-              if (!widget.farmer &&
-                  status(o) == 'AWAITING_PAYMENT' &&
-                  (paymentStatus == null || paymentStatus == 'PENDING'))
-                TextButton(
-                  onPressed: () => _payment(id(o)),
-                  child: Text(context.tr('TEST payment instructions')),
-                ),
-              TextButton(
-                onPressed: () => _history(id(o)),
-                child: Text(context.tr('History')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => _showOrder(o),
+      ),
+    );
+  }
+
+  void _showOrder(Map<String, dynamic> order) {
+    final orderId = id(order);
+    var busy = false;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => StatefulBuilder(
+          builder: (detailContext, setDetailState) {
+            final theme = Theme.of(detailContext);
+            final currentStatus = status(order);
+            final paymentStatus = order['paymentStatus'];
+            final item = order['item'] is Map ? order['item'] as Map : order;
+            final requested = item['requestedQty'] ?? order['requestedQty'];
+            final delivered = item['deliveredQty'] ?? order['deliveredQty'];
+            final total = order['finalTotal'];
+            final currency = value(order, ['currency'], '');
+            final accepted = currentStatus == 'ACCEPTED';
+            final deliveryComplete = [
+              'DELIVERED',
+              'AWAITING_PAYMENT',
+              'COMPLETED',
+            ].contains(currentStatus);
+            final verified =
+                paymentStatus == 'VERIFIED' || currentStatus == 'COMPLETED';
+
+            Future<void> run(Future<void> Function() action) async {
+              setDetailState(() => busy = true);
+              try {
+                await action();
+              } finally {
+                if (detailContext.mounted) {
+                  setDetailState(() {
+                    busy = false;
+                    for (final row in rows) {
+                      if (id(row) == orderId) {
+                        order = row;
+                        break;
+                      }
+                    }
+                  });
+                }
+              }
+            }
+
+            return Scaffold(
+              appBar: AppBar(
+                centerTitle: false,
+                title: Text(detailContext.tr('Order details')),
+                actions: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 16),
+                    child: FarmZStatusLabel(
+                      detailContext.statusLabel(currentStatus),
+                    ),
+                  ),
+                ],
               ),
-              TextButton(
-                onPressed: () => _report(id(o)),
-                child: Text(context.tr('Report issue')),
+              body: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 580),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      SelectableText(orderId, style: theme.textTheme.bodySmall),
+                      const SizedBox(height: 16),
+                      if (accepted)
+                        FarmZCover(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                detailContext.tr('Review delivered quantity'),
+                              ),
+                              Text(
+                                '${delivered ?? requested ?? '—'}',
+                                style: theme.textTheme.headlineMedium?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: Colors.white,
+                                  foregroundColor: FarmZCover.background,
+                                ),
+                                onPressed: busy
+                                    ? null
+                                    : () =>
+                                          run(() => _delivery(orderId, order)),
+                                child: Text(
+                                  detailContext.tr('Confirm delivery'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 20),
+                      Text(
+                        detailContext.tr('Amount'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      for (final (label, amount) in [
+                        ('Requested quantity', requested),
+                        if (deliveryComplete) ('Delivered quantity', delivered),
+                        if (total != null)
+                          ('Final total', '$total $currency'.trim()),
+                      ]) ...[
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(detailContext.tr(label)),
+                          trailing: Text('${amount ?? '—'}'),
+                        ),
+                        const Divider(height: 1),
+                      ],
+                      const SizedBox(height: 22),
+                      Text(
+                        detailContext.tr('Progress'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      for (final (label, done) in [
+                        ('Requested', true),
+                        if (![
+                          'CANCELLED',
+                          'DECLINED',
+                        ].contains(currentStatus)) ...[
+                          ('Accepted', accepted || deliveryComplete),
+                          (
+                            'Delivery confirmed by both parties',
+                            deliveryComplete,
+                          ),
+                          ('TEST payment verified', verified),
+                          ('Completed', currentStatus == 'COMPLETED'),
+                        ] else
+                          (detailContext.statusLabel(currentStatus), true),
+                      ])
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          leading: Icon(
+                            done
+                                ? Icons.check_circle
+                                : Icons.radio_button_unchecked,
+                            color: done
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.outline,
+                          ),
+                          title: Text(detailContext.tr(label)),
+                        ),
+                      if (paymentStatus != null)
+                        Text(
+                          detailContext.tr('TEST payment: {status}', {
+                            'status': detailContext.statusLabel(
+                              '$paymentStatus',
+                            ),
+                          }),
+                        ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          if (widget.farmer &&
+                              currentStatus == 'REQUESTED') ...[
+                            FilledButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => run(
+                                      () => act(
+                                        () => widget.orders.accept(orderId),
+                                      ),
+                                    ),
+                              child: Text(detailContext.tr('Accept')),
+                            ),
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => run(
+                                      () => act(
+                                        () => widget.orders.decline(orderId),
+                                      ),
+                                    ),
+                              child: Text(detailContext.tr('Decline')),
+                            ),
+                          ],
+                          if (!widget.farmer &&
+                              (currentStatus == 'REQUESTED' || accepted))
+                            TextButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => run(() => _cancel(orderId)),
+                              child: Text(detailContext.tr('Cancel')),
+                            ),
+                          if (!widget.farmer &&
+                              currentStatus == 'AWAITING_PAYMENT' &&
+                              (paymentStatus == null ||
+                                  paymentStatus == 'PENDING'))
+                            FilledButton(
+                              onPressed: busy
+                                  ? null
+                                  : () => run(() => _payment(orderId)),
+                              child: Text(
+                                detailContext.tr('TEST payment instructions'),
+                              ),
+                            ),
+                          TextButton.icon(
+                            onPressed: busy ? null : () => _history(orderId),
+                            icon: const Icon(Icons.history),
+                            label: Text(detailContext.tr('History')),
+                          ),
+                          TextButton.icon(
+                            onPressed: busy
+                                ? null
+                                : () => run(() => _report(orderId)),
+                            icon: const Icon(Icons.flag_outlined),
+                            label: Text(detailContext.tr('Report issue')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
-          ),
-        ],
+            );
+          },
+        ),
       ),
     );
   }

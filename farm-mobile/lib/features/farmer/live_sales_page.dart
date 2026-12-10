@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/l10n/farm_language.dart';
@@ -6,7 +5,7 @@ import '../../data/repositories/marketplace_repository.dart';
 import '../../data/repositories/order_repository.dart';
 import '../../data/repositories/payment_dashboard_repository.dart';
 import '../../shared/widgets/common_widgets.dart';
-import 'dashboard_widgets.dart';
+import '../../shared/widgets/farmz_brand.dart';
 
 class LiveSalesPage extends StatefulWidget {
   const LiveSalesPage({
@@ -86,12 +85,15 @@ class _LiveSalesPageState extends State<LiveSalesPage> {
 
   @override
   Widget build(BuildContext context) {
-    final activeListings = listings
-        ?.where((listing) => listing['status'] == 'ACTIVE')
-        .length;
-    final requests = orders
-        ?.where((order) => order['status'] == 'REQUESTED')
-        .length;
+    final theme = Theme.of(context);
+    final active = listings?.where((item) => item['status'] == 'ACTIVE');
+    final pending = orders?.where(
+      (order) => const {
+        'REQUESTED',
+        'ACCEPTED',
+        'AWAITING_PAYMENT',
+      }.contains(order['status']),
+    );
     final recent = sales?['recentTransactions'];
     final transactions = recent is List ? recent.whereType<Map>() : null;
     final hasError = sales == null || listings == null || orders == null;
@@ -102,94 +104,147 @@ class _LiveSalesPageState extends State<LiveSalesPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          DashboardOverview(
-            mode: context.tr('LIVE MODE'),
-            sales: '${sales?['verifiedSales'] ?? '—'}',
-            onListings: widget.onListings,
-            onOrders: widget.onOrders,
-            onRefresh: load,
+          FarmZCover(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(context.tr('Verified TEST sales')),
+                const SizedBox(height: 4),
+                Text(
+                  "${sales?['verifiedSales'] ?? '—'}",
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Divider(color: Colors.white24),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 24,
+                  runSpacing: 12,
+                  children: [
+                    _metric(
+                      context.tr('Outstanding TEST payments'),
+                      sales?['outstandingPayments'],
+                    ),
+                    _metric(
+                      context.tr('Completed orders'),
+                      sales?['completedOrders'],
+                    ),
+                    _metric(context.tr('Active listings'), active?.length),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
           if (busy) const LinearProgressIndicator(),
           if (!busy && hasError)
-            Card(
-              child: ListTile(
-                title: Text(
-                  context.tr('Some dashboard data could not be loaded.'),
-                ),
-                trailing: TextButton(
-                  onPressed: load,
-                  child: Text(context.tr('Retry')),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Card(
+                child: ListTile(
+                  title: Text(
+                    context.tr('Some dashboard data could not be loaded.'),
+                  ),
+                  trailing: TextButton(
+                    onPressed: load,
+                    child: Text(context.tr('Retry')),
+                  ),
                 ),
               ),
             ),
-          const SizedBox(height: 8),
-          DashboardMetrics(
-            metrics: [
-              (
-                label: context.tr('Active listings'),
-                value: '${activeListings ?? '—'}',
-                icon: CupertinoIcons.cube_box,
+          const SizedBox(height: 20),
+          _section('Needs attention', 'View orders', widget.onOrders),
+          if (pending != null)
+            Card(
+              child: Column(
+                children: [
+                  if (pending.isEmpty)
+                    ListTile(
+                      title: Text(context.tr('No orders need attention.')),
+                    ),
+                  for (final order in pending.take(4))
+                    _orderRow(order, order['id'] ?? order['orderId']),
+                ],
               ),
-              (
-                label: context.tr('New requests'),
-                value: '${requests ?? '—'}',
-                icon: CupertinoIcons.tray,
+            ),
+          const SizedBox(height: 20),
+          _section('Stock', 'View listings', widget.onListings),
+          if (active != null)
+            Card(
+              child: Column(
+                children: [
+                  if (active.isEmpty)
+                    ListTile(title: Text(context.tr('No listings available.'))),
+                  for (final item in active.take(4))
+                    ListTile(
+                      onTap: widget.onListings,
+                      leading: const Icon(Icons.eco_outlined),
+                      title: Text("${item['title'] ?? context.tr('Listing')}"),
+                      subtitle: Text(
+                        context.tr('Stock: {quantity}', {
+                          'quantity':
+                              "${item['availableQty'] ?? '—'} ${item['unit'] ?? ''}"
+                                  .trim(),
+                        }),
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                    ),
+                ],
               ),
-              (
-                label: context.tr('Total orders'),
-                value: '${orders?.length ?? '—'}',
-                icon: CupertinoIcons.doc_text,
-              ),
-              (
-                label: context.tr('Awaiting delivery'),
-                value:
-                    '${orders?.where((order) => order['status'] == 'ACCEPTED').length ?? '—'}',
-                icon: CupertinoIcons.cube_box,
-              ),
-              (
-                label: context.tr('Completed orders'),
-                value: '${sales?['completedOrders'] ?? '—'}',
-                icon: CupertinoIcons.check_mark_circled,
-              ),
-              (
-                label: context.tr('Outstanding TEST payments'),
-                value: '${sales?['outstandingPayments'] ?? '—'}',
-                icon: CupertinoIcons.clock,
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          TitleRow(text: context.tr('Recent orders')),
-          const SizedBox(height: 10),
-          if (transactions != null)
+            ),
+          if (transactions != null) ...[
+            const SizedBox(height: 20),
+            TitleRow(text: context.tr('Recent orders')),
+            const SizedBox(height: 8),
             Card(
               child: Column(
                 children: [
                   if (transactions.isEmpty)
                     ListTile(title: Text(context.tr('No orders yet.'))),
                   for (final transaction in transactions.take(5))
-                    ListTile(
-                      title: Text(
-                        context.tr('Order {id}', {
-                          'id': transaction['orderId'] ?? '—',
-                        }),
-                      ),
-                      subtitle: Text(
-                        context.statusLabel('${transaction['status'] ?? ''}'),
-                      ),
-                      trailing: transaction['amount'] == null
-                          ? null
-                          : Text(
-                              "${transaction['amount']} ${transaction['currency'] ?? ''}"
-                                  .trim(),
-                            ),
-                    ),
+                    _orderRow(transaction, transaction['orderId']),
                 ],
               ),
             ),
+          ],
         ],
       ),
+    );
+  }
+
+  Widget _section(String title, String action, VoidCallback onPressed) => Row(
+    children: [
+      Expanded(child: TitleRow(text: context.tr(title))),
+      TextButton(onPressed: onPressed, child: Text(context.tr(action))),
+    ],
+  );
+
+  Widget _metric(String label, Object? value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label),
+      Text(
+        '${value ?? '—'}',
+        style: const TextStyle(fontWeight: FontWeight.w800),
+      ),
+    ],
+  );
+
+  Widget _orderRow(Map order, Object? id) {
+    final amount = order['amount'] ?? order['finalTotal'];
+    return ListTile(
+      onTap: widget.onOrders,
+      title: Text(
+        context.tr('Order {id}', {'id': id ?? '—'}),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(context.statusLabel("${order['status'] ?? ''}")),
+      trailing: amount == null
+          ? const Icon(Icons.chevron_right)
+          : Text("$amount ${order['currency'] ?? ''}".trim()),
     );
   }
 }

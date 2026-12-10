@@ -106,3 +106,78 @@
 - [x] Removed base `sslrootcert` empty-string override from `application.yml`, added `../src/main/resources/config/application.properties` import fallback, capped `supabase` HikariCP pool size (`maximum-pool-size=5`, `minimum-idle=1`), made `flyway.schemas=farmz` explicit, and trimmed `FARMZ_ALLOWED_ORIGINS` entries in `SecurityConfig`.
 - [x] `mvn -o test` (with `-javaagent` for ByteBuddy in the sandbox) passed 2/2 tests in `FarmBackendApplicationTests` under H2 `test` profile.
 - [x] Verified `supabase` and `dev` profile startup config resolution (`JWT_SECRET` and `POSTGRES_PASSWORD` via environment) up to PostgreSQL connection (network/local Postgres not reachable in sandbox).
+
+
+## Mobile screenshot refresh
+
+- [x] Flutter analysis passed with no issues.
+- [x] All eight Flutter tests passed, including the new LIVE order-details widget test.
+- [x] Maven test passed both Spring Boot integration tests using H2 and the locally installed Maven distribution.
+- [x] Admin lint and production build passed.
+- [ ] Visual verification on a phone or emulator.
+
+
+## Web startup splash — 2026-12-10
+
+- [x] Verified immediate first-frame removal and slow-start recovery in a JavaScript lifecycle check.
+- [x] Flutter analysis, eight Flutter tests and the JavaScript release build with locally served renderer assets passed.
+- [x] Backend Maven passed both Spring/H2 tests. Admin lint and build passed.
+- [ ] Browser startup timing comparison.
+
+
+## Mobile sign-in and registration UI — 2026-12-10
+
+- [x] Verified registration blocks mismatched passwords and missing role selection before sending a request. The selected Farmer role reached the mocked registration API.
+- [x] Verified one-tap Khmer and English switching at sign-in.
+- [x] Flutter analysis, nine tests and JavaScript release web build passed.
+- [x] Admin lint and build passed. Both Spring/H2 integration tests passed.
+
+
+## Farmer listings layout — 2026-12-10
+
+- [x] Verified the empty state at 390 × 844 opens the LIVE create form after a mocked listings response.
+- [x] Flutter analysis, ten tests and JavaScript release web build passed.
+- [x] Admin lint and build passed. Both Spring/H2 integration tests passed.
+
+
+## Farmer dashboard, listing editor and profile — 2026-12-10
+
+- [x] Flutter analysis and all ten tests passed, including the mocked KHR listing publish and refresh and dashboard partial response paths.
+- [x] Flutter JavaScript release web build passed.
+- [x] Admin lint and build passed. Both Spring/H2 integration tests passed.
+
+
+## Mobile header and modal selections — 2026-12-10
+
+- [x] Source audit found no dropdown or anchored popup controls in mobile.
+- [x] Widget tests verified the language sheet and both paths of the close-listing confirmation.
+- [x] Flutter analysis, eleven tests and the JavaScript release web build passed.
+- [x] Admin lint and build passed. Both Spring/H2 integration tests passed.
+
+
+## Mobile header action styling — 2026-12-10
+
+- [x] Flutter analysis and all eleven Flutter tests passed, including language selection from the header.
+- [x] Admin lint and build passed. Both Spring/H2 integration tests passed.
+
+
+## Required user name and optional personal details — 2026-12-10
+
+- [x] Flutter analysis, all eleven tests and the JavaScript web build passed. Registration test covers the missing-name guard and omitting optional fields.
+- [x] Admin lint and build passed.
+- [x] Maven passed all three Spring/H2 integration tests, including name validation and optional field persistence and clearing.
+- [x] Ran V1–V10 SQL in an isolated local PostgreSQL database and verified that V10 preserves an existing unnamed account and allows it to save its details.
+- [ ] Apply V10 to the configured shared database during the next backend restart with Flyway enabled.
+
+
+## Mobile registration field order — 2026-12-10
+
+- [x] The registration widget test verifies that Full name is the first field. Flutter analysis and all eleven Flutter tests passed.
+- [x] Admin lint and build passed. All three Spring/H2 tests passed.
+
+
+## Farmer and Buyer mobile profiles — 2026-12-10
+
+- [x] Flutter formatting, analysis, thirteen tests and JavaScript web build passed. The Wasm dry run flagged the existing secure-storage dependency.
+- [x] Profile widget tests used mocked LIVE endpoint responses at 320 dp in Khmer and 430 dp in English. They covered role-specific counts, farmer listing navigation, completed purchase history, password changes, issue reporting and logout confirmation.
+- [x] Admin lint and build passed. All three Spring/H2 integration tests passed.

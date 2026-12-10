@@ -69,7 +69,7 @@ class _FarmZAppState extends State<FarmZApp> {
               return _LiveFlow(config: widget.config);
             }
             return Scaffold(
-              appBar: AppBar(actions: const [FarmLanguageMenu()]),
+              appBar: AppBar(actions: const [FarmLanguageButton()]),
               body: Center(
                 child: Text(
                   context.tr('FarmZ LIVE requires MOBILE_API_BASE_URL.'),
@@ -126,10 +126,10 @@ class _FarmZAppState extends State<FarmZApp> {
       key: scaffoldKey,
       appBar: AppBar(
         title: Text(
-          labels[tab],
+          tab == pages.length - 1 ? context.tr('My profile') : labels[tab],
           style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        actions: const [FarmLanguageMenu()],
+        actions: tab == pages.length - 1 ? null : const [FarmLanguageButton()],
       ),
       body: _FarmContent(
         child: IndexedStack(index: tab, children: pages),
@@ -214,6 +214,7 @@ class _LiveFlowState extends State<_LiveFlow> {
   late final DashboardRepository dashboard = DashboardRepository(client);
   late final IssueRepository issues = IssueRepository(client);
   String? role;
+  int acceptedOrders = 0;
   int tab = 0;
 
   @override
@@ -227,8 +228,19 @@ class _LiveFlowState extends State<_LiveFlow> {
         )
       : _shell();
 
+  Future<void> _logout() async {
+    await auth.logout();
+    if (!mounted) return;
+    setState(() {
+      role = null;
+      acceptedOrders = 0;
+      tab = 0;
+    });
+  }
+
   Widget _shell() {
     final isFarmer = role!.toUpperCase() == 'FARMER';
+    final colors = Theme.of(context).colorScheme;
     final pages = isFarmer
         ? [
             LiveSalesPage(
@@ -246,17 +258,47 @@ class _LiveFlowState extends State<_LiveFlow> {
               issues: issues,
               farmer: true,
             ),
-            LiveProfilePage(profiles: profiles, farmer: true),
+            LiveProfilePage(
+              profiles: profiles,
+              orders: orders,
+              issues: issues,
+              marketplace: marketplace,
+              farmer: true,
+              active: tab == 3,
+              onListings: () => setState(() => tab = 1),
+              onSales: () => setState(() => tab = 0),
+              onOrders: () => setState(() => tab = 2),
+              onLogout: _logout,
+            ),
           ]
         : [
-            LiveMarketplacePage(marketplace: marketplace, orders: orders),
+            LiveMarketplacePage(
+              marketplace: marketplace,
+              orders: orders,
+              acceptedOrders: acceptedOrders,
+              onOrders: () => setState(() => tab = 1),
+            ),
             LiveOrdersPage(
               orders: orders,
               payments: payments,
               issues: issues,
               farmer: false,
+              active: tab == 1,
+              onAcceptedCount: (count) {
+                if (count != acceptedOrders) {
+                  setState(() => acceptedOrders = count);
+                }
+              },
             ),
-            LiveProfilePage(profiles: profiles, farmer: false),
+            LiveProfilePage(
+              profiles: profiles,
+              orders: orders,
+              issues: issues,
+              farmer: false,
+              active: tab == 2,
+              onOrders: () => setState(() => tab = 1),
+              onLogout: _logout,
+            ),
           ];
     final labels =
         (isFarmer
@@ -278,25 +320,52 @@ class _LiveFlowState extends State<_LiveFlow> {
           ];
     if (tab >= pages.length) tab = 0;
     return Scaffold(
-      appBar: AppBar(
-        title: Text('FarmZ • ${context.tr(isFarmer ? 'Farmer' : 'Buyer')}'),
-        actions: [
-          const FarmLanguageMenu(),
-          IconButton(
-            tooltip: context.tr('Log out'),
-            onPressed: () async {
-              await auth.logout();
-              if (mounted) {
-                setState(() {
-                  role = null;
-                  tab = 0;
-                });
-              }
-            },
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
+      appBar: tab == pages.length - 1
+          ? AppBar(
+              title: Text(context.tr('My profile')),
+              centerTitle: false,
+              backgroundColor: const Color(0xfff8faf7),
+            )
+          : AppBar(
+              centerTitle: false,
+              toolbarHeight: 64,
+              title: Row(
+                children: [
+                  Image.asset('assets/farmz-mark.png', width: 36, height: 36),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(FarmZBrand.name),
+                        Text(
+                          context.tr(isFarmer ? 'Farmer' : 'Buyer'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                const FarmLanguageButton(),
+                const SizedBox(width: 8),
+                IconButton.outlined(
+                  tooltip: context.tr('Log out'),
+                  onPressed: _logout,
+                  icon: const Icon(Icons.logout_rounded, size: 20),
+                  style: IconButton.styleFrom(
+                    foregroundColor: colors.error,
+                    side: BorderSide(color: colors.outlineVariant),
+                    minimumSize: const Size.square(48),
+                    visualDensity: VisualDensity.standard,
+                  ),
+                ),
+                const SizedBox(width: 16),
+              ],
+            ),
       body: _FarmContent(
         child: IndexedStack(index: tab, children: pages),
       ),

@@ -20,11 +20,21 @@ class AuthRepository {
   Future<Map<String, dynamic>> register(
     String email,
     String password,
-    String role,
-  ) async {
+    String role, {
+    required String fullName,
+    String? dateOfBirth,
+    String? sex,
+  }) async {
     final response = await client.dio.post(
       '/auth/register',
-      data: {'email': email, 'password': password, 'role': role},
+      data: {
+        'email': email,
+        'password': password,
+        'role': role,
+        'fullName': fullName,
+        'dateOfBirth': ?dateOfBirth,
+        'sex': ?sex,
+      },
     );
     final data = Map<String, dynamic>.from(response.data as Map);
     await _saveMobileSession(data);

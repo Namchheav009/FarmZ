@@ -13,9 +13,13 @@ class LiveMarketplacePage extends StatefulWidget {
     super.key,
     required this.marketplace,
     required this.orders,
+    this.acceptedOrders = 0,
+    this.onOrders,
   });
   final MarketplaceRepository marketplace;
   final OrderRepository orders;
+  final int acceptedOrders;
+  final VoidCallback? onOrders;
 
   @override
   State<LiveMarketplacePage> createState() => _LiveMarketplacePageState();
@@ -29,6 +33,8 @@ class _LiveMarketplacePageState extends State<LiveMarketplacePage> {
   int _page = 0;
   int _loadVersion = 0;
   String _query = '';
+  String? _category;
+  bool _availableOnly = false;
   String? _error;
   List<Map<String, dynamic>> _items = [];
 
@@ -60,6 +66,8 @@ class _LiveMarketplacePageState extends State<LiveMarketplacePage> {
     try {
       final response = await widget.marketplace.browse(
         query: _query,
+        category: _category,
+        availableOnly: _availableOnly,
         page: page,
       );
       final data = response.data;
@@ -95,108 +103,156 @@ class _LiveMarketplacePageState extends State<LiveMarketplacePage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.tr('Marketplace • LIVE'))),
-    body: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              const FarmZMarketBanner(),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _search,
-                onSubmitted: (_) => _load(),
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search),
-                  hintText: context.tr('Search listings'),
-                  suffixIcon: IconButton(
-                    icon: const Icon(Icons.search),
-                    onPressed: _load,
-                  ),
-                ),
-              ),
-            ],
+    body: RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            context.tr('What’s fresh this week'),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
-        ),
-        Expanded(
-          child: _loading && _items.isEmpty
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null && _items.isEmpty
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(context.tr(_error!)),
-                      TextButton(
-                        onPressed: _load,
-                        child: Text(context.tr('Retry')),
-                      ),
-                    ],
+          const SizedBox(height: 12),
+          TextField(
+            controller: _search,
+            onSubmitted: (_) => _load(),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: context.tr('Search listings'),
+              prefixIcon: IconButton(
+                tooltip: context.tr('Search listings'),
+                icon: const Icon(Icons.search),
+                onPressed: _load,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: 8,
+              children: [
+                for (final category in <String?>[
+                  null,
+                  'Fruit',
+                  'Rice',
+                  'Vegetables',
+                ])
+                  ChoiceChip(
+                    label: Text(context.tr(category ?? 'All')),
+                    selected: _category == category,
+                    showCheckmark: false,
+                    onSelected: (selected) {
+                      if (!selected) return;
+                      _category = category;
+                      _load();
+                    },
                   ),
-                )
-              : _items.isEmpty
-              ? Center(child: Text(context.tr('No listings found.')))
-              : RefreshIndicator(
-                  onRefresh: () => _load(),
-                  child: ListView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    children: [
-                      ProduceGrid(
-                        count: _items.length,
-                        itemBuilder: (context, index) {
-                          final item = _items[index];
-                          final id = (item['id'] ?? item['listingId'] ?? '')
-                              .toString();
-                          final name =
-                              (item['title'] ??
-                                      item['name'] ??
-                                      item['productName'] ??
-                                      context.tr('Listing'))
-                                  .toString();
-                          final image =
-                              item['imageUrl'] ??
-                              item['image'] ??
-                              item['thumbnailUrl'];
-                          final quantity =
-                              item['quantity'] ?? item['availableQty'];
-                          final unit = item['unit'] ?? '';
-                          final available = double.tryParse('$quantity') ?? 0;
-                          return ListingCard(
-                            title: name,
-                            detail: "${item['location'] ?? ''}",
-                            price:
-                                "${item['price'] ?? '—'} ${item['currency'] ?? ''}"
-                                    .trim(),
-                            stock: context.tr('Stock: {quantity}', {
-                              'quantity': '${quantity ?? '—'} $unit'.trim(),
-                            }),
-                            imageUrl: image is String ? image : null,
-                            actionLabel: context.tr('Order'),
-                            onAction:
-                                id.isEmpty || available <= 0 || _requesting
-                                ? null
-                                : () => _request(id, name, available, '$unit'),
-                          );
-                        },
-                      ),
-                      if (_hasMore) ...[
-                        const SizedBox(height: 12),
-                        if (_error != null) Text(context.tr(_error!)),
-                        OutlinedButton(
-                          onPressed: _loading ? null : () => _load(more: true),
-                          child: Text(
-                            context.tr(_error == null ? 'Load more' : 'Retry'),
-                          ),
-                        ),
-                        if (_loading) const LinearProgressIndicator(),
-                      ],
-                    ],
-                  ),
+                FilterChip(
+                  label: Text(context.tr('In stock')),
+                  selected: _availableOnly,
+                  onSelected: (selected) {
+                    _availableOnly = selected;
+                    _load();
+                  },
                 ),
-        ),
-      ],
+              ],
+            ),
+          ),
+          if (widget.acceptedOrders > 0 && widget.onOrders != null) ...[
+            const SizedBox(height: 12),
+            Material(
+              color: FarmZCover.background,
+              borderRadius: BorderRadius.circular(14),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                onTap: widget.onOrders,
+                textColor: FarmZCover.foreground,
+                iconColor: FarmZCover.foreground,
+                leading: const Icon(Icons.local_shipping_outlined),
+                title: Text(context.tr('Review accepted orders')),
+                subtitle: Text(
+                  context.tr('Accepted orders: {count}', {
+                    'count': widget.acceptedOrders,
+                  }),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+              ),
+            ),
+          ],
+          const SizedBox(height: 20),
+          Text(
+            context.tr('Products: {count}', {'count': _items.length}),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 12),
+          if (_loading && _items.isEmpty)
+            const Center(child: CircularProgressIndicator())
+          else if (_error != null && _items.isEmpty) ...[
+            Text(context.tr(_error!)),
+            OutlinedButton(onPressed: _load, child: Text(context.tr('Retry'))),
+          ] else if (_items.isEmpty)
+            Text(context.tr('No listings found.'))
+          else ...[
+            ProduceGrid(
+              count: _items.length,
+              itemBuilder: (context, index) {
+                final item = _items[index];
+                final id = (item['id'] ?? item['listingId'] ?? '').toString();
+                final name =
+                    (item['title'] ??
+                            item['name'] ??
+                            item['productName'] ??
+                            context.tr('Listing'))
+                        .toString();
+                final image =
+                    item['imageUrl'] ?? item['image'] ?? item['thumbnailUrl'];
+                final quantity = item['quantity'] ?? item['availableQty'];
+                final unit = item['unit'] ?? '';
+                final available = double.tryParse('$quantity') ?? 0;
+                return ListingCard(
+                  title: name,
+                  detail:
+                      [
+                            item['farmerName'] ?? item['farmerEmail'],
+                            item['location'],
+                          ]
+                          .whereType<String>()
+                          .where((part) => part.isNotEmpty)
+                          .join(' · '),
+                  price: [
+                    "${item['price'] ?? '—'} ${item['currency'] ?? ''}".trim(),
+                    if ('$unit'.isNotEmpty) '$unit',
+                  ].join(' / '),
+                  stock: context.tr('Stock: {quantity}', {
+                    'quantity': '${quantity ?? '—'} $unit'.trim(),
+                  }),
+                  imageUrl: image is String ? image : null,
+                  actionLabel: context.tr('Order'),
+                  showAction: false,
+                  onAction: id.isEmpty || available <= 0 || _requesting
+                      ? null
+                      : () => _request(id, name, available, '$unit'),
+                );
+              },
+            ),
+            if (_hasMore) ...[
+              const SizedBox(height: 12),
+              if (_error != null) Text(context.tr(_error!)),
+              OutlinedButton(
+                onPressed: _loading ? null : () => _load(more: true),
+                child: Text(context.tr(_error == null ? 'Load more' : 'Retry')),
+              ),
+              if (_loading) const LinearProgressIndicator(),
+            ],
+          ],
+        ],
+      ),
     ),
   );
 

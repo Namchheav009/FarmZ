@@ -60,20 +60,26 @@ class FarmZMarketBanner extends StatelessWidget {
 }
 
 class FarmZCover extends StatelessWidget {
-  const FarmZCover({super.key, required this.child, this.photo = false});
+  const FarmZCover({
+    super.key,
+    required this.child,
+    this.photo = false,
+    this.radius = 16,
+  });
 
   static const background = Color(0xff154734);
   static const foreground = Color(0xffedf6ed);
 
   final Widget child;
   final bool photo;
+  final double radius;
 
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(24),
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(radius),
       image: photo
           ? const DecorationImage(
               image: AssetImage('assets/farmz-market-hero.jpg'),
@@ -158,8 +164,8 @@ class FarmZStatusLabel extends StatelessWidget {
 
 ThemeData farmZTheme() {
   const accent = Color(0xff237a45);
-  const background = Color(0xfff8faf7);
-  const ink = Color(0xff1f2937);
+  const background = Color(0xfff4f6f1);
+  const ink = Color(0xff17241c);
   const divider = Color(0xffe5e7eb);
   final colors = ColorScheme.fromSeed(seedColor: accent).copyWith(
     primary: accent,
@@ -237,7 +243,6 @@ ThemeData farmZTheme() {
       shape: corners,
       backgroundColor: colors.surface,
     ),
-    popupMenuTheme: PopupMenuThemeData(shape: corners),
   );
 }
 

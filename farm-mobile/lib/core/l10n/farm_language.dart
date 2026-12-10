@@ -105,25 +105,68 @@ extension FarmTranslation on BuildContext {
   }
 }
 
-class FarmLanguageMenu extends StatelessWidget {
-  const FarmLanguageMenu({super.key});
+class FarmLanguageButton extends StatelessWidget {
+  const FarmLanguageButton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final language = FarmLanguage.of(context);
-    return PopupMenuButton<FarmLocale>(
-      tooltip: context.tr('Language'),
-      icon: const Icon(CupertinoIcons.globe),
-      onSelected: language.controller.select,
-      itemBuilder: (context) => [
-        for (final locale in FarmLocale.values)
-          CheckedPopupMenuItem(
-            value: locale,
-            checked: language.selected == locale,
-            child: Text(locale.label),
-          ),
-      ],
+    final locale = FarmLanguage.of(context).selected;
+    return Tooltip(
+      message: context.tr('Language'),
+      child: FilledButton.tonalIcon(
+        onPressed: () => _chooseLanguage(context),
+        icon: const Icon(CupertinoIcons.globe, size: 18),
+        label: Text(locale.code.toUpperCase()),
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          visualDensity: VisualDensity.standard,
+        ),
+      ),
     );
+  }
+
+  static Future<void> _chooseLanguage(BuildContext context) async {
+    final language = FarmLanguage.of(context);
+    final selected = await showModalBottomSheet<FarmLocale>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 480),
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  sheetContext.tr('Language'),
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final locale in FarmLocale.values)
+                ListTile(
+                  title: Text(locale.label),
+                  selected: language.selected == locale,
+                  trailing: language.selected == locale
+                      ? const Icon(Icons.check_rounded)
+                      : null,
+                  onTap: () => Navigator.pop(sheetContext, locale),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (context.mounted && selected != null && selected != language.selected) {
+      language.controller.select(selected);
+    }
   }
 }
 
@@ -135,6 +178,7 @@ class FarmLanguageTile extends StatelessWidget {
     leading: const Icon(CupertinoIcons.globe),
     title: Text(context.tr('Language')),
     subtitle: Text(FarmLanguage.of(context).selected.label),
-    trailing: const FarmLanguageMenu(),
+    trailing: const Icon(CupertinoIcons.chevron_forward, size: 16),
+    onTap: () => FarmLanguageButton._chooseLanguage(context),
   );
 }

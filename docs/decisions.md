@@ -76,3 +76,35 @@ LIVE is the default mobile entry point. Explicit DEMO mode is retained for offli
 - Database passwords and the JWT signing secret come from the environment. Supabase retains its session pooler, verified TLS, and `farmz` schema.
 - The local properties file defaults to the Supabase profile and scopes its JDBC settings to that profile. An explicitly selected profile takes precedence.
 - `application.yml` omits `sslrootcert` from base configuration so non-Supabase profiles do not receive an empty `sslrootcert` property; the `supabase` profile caps HikariCP at 5 connections (`minimum-idle=1`) to stay within session-pooler client limits.
+
+
+## Mobile screenshot reference
+
+The screenshot guides the sign-in, marketplace, and LIVE order-detail layouts. Sign-in uses the existing email and password flow. The order detail uses API quantities and order states, with a final amount shown when the API returns it. The accepted-orders banner links buyers to their orders because the list API does not identify which party has confirmed delivery. Marketplace cards reuse existing DEMO photos and display LIVE photos when present in the listing payload.
+
+
+## Mobile registration role selection — 2026-12-10
+
+Registration requires an explicit Buyer or Farmer choice. The role cards describe each account type. Confirmation is checked in Flutter and stays out of the API payload. The existing backend requires a role and restricts public administrator registration.
+
+
+## Farmer dashboard, listing editor and profile reference — 2026-12-10
+
+The mobile redesign uses the existing LIVE endpoints. The listing editor exposes title, price, quantity and creation currency. The backend assigns category and unit defaults and retains currency during edits. The editor does not expose photo, harvest, location or draft controls because this create/edit request cannot persist them. The dashboard displays the aggregate supplied by the sales endpoint and keeps currency codes on individual transactions. Profile details use the farm and buyer fields supplied by the API.
+
+
+## Mobile selection controls — 2026-12-10
+
+Mobile language selection from the app bar and DEMO profile uses a bottom sheet. Listing actions use a bottom sheet and require dialog confirmation before closing a listing. Existing visible choices, such as registration roles and listing currency, remain directly selectable.
+
+
+## Account personal details — 2026-12-10
+
+New buyer and farmer registrations require a full name. Account owners can save their name from mobile or admin Profile and can omit or clear their date of birth and sex. Existing accounts can sign in and add a name themselves. V10 keeps the legacy name column nullable so migration does not invent personal names or block those accounts. Public profiles and admin user listings omit the optional personal fields. Admin user listings show the account name for identification.
+
+
+## Mobile profile redesign — 2026-12-10
+
+Farmer statistics use the authenticated orders and own-listings endpoints. Buyer activity uses the authenticated order list. Active orders are requested, accepted, delivered or awaiting payment. Purchase history shows completed orders with their API amounts and currencies. Farm descriptions appear if the API supplies one. Farm information changes use the existing farmer profile endpoint.
+
+Profile support links to the existing issue-report endpoint and About FarmZ. The repo has no owner-provided mascot asset, supported address-management screen or policy pages, so About uses the existing FarmZ mark and the unsupported entries are omitted.
